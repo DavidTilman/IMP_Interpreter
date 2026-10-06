@@ -42,7 +42,7 @@ using IMP_Interpreter.lib;
 // IMP_Program factorial = new IMP_Program(program, start);
 // factorial.Execute();
 
-string program = "read Result;print Result";
+string program = "X:=2;X:=X^3;print X";
 
 List<Token> tok = new Lexer().Lex(program);
 foreach (Token t in tok)

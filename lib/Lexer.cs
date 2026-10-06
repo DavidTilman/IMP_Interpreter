@@ -5,13 +5,13 @@ namespace IMP_Interpreter.lib;
 public enum TokenType
 {
     // keywords
-    Skip, Print, While, Do, If, Then, Else, True, False, Read,
+    Skip, Print, While, Do, If, Then, Else, True, False, Read, Repeat, Until, Inc, Dec,
     // values
     Var, Num,
     // punctuation
     Assign, SemiColon, LParen, RParen,
     // operators
-    Plus, Minus, Times, Div, Mod, Equals, Leq, Geq, Gt, Lt, Not, And, Or,
+    Plus, Minus, Times, Div, Mod, Equals, Leq, Geq, Gt, Lt, Not, And, Or, Neq, Pow,
     EOF
 }
 public record Token (TokenType Type, string Text);
@@ -23,6 +23,7 @@ public class Lexer
     {
         { "skip", TokenType.Skip },
         { "print", TokenType.Print },
+        { "inc", TokenType.Inc },
         { "while", TokenType.While },
         { "do", TokenType.Do },
         { "if", TokenType.If },
@@ -31,6 +32,8 @@ public class Lexer
         { "true", TokenType.True },
         { "false", TokenType.False },
         { "read", TokenType.Read },
+        { "repeat", TokenType.Repeat },
+        { "until", TokenType.Until },
     };
 
     // single-character tokens; ASCII and Unicode spellings map to the same type
@@ -50,6 +53,8 @@ public class Lexer
         { '>', TokenType.Gt },
         { '/', TokenType.Div },
         { '%', TokenType.Mod },
+        { '!', TokenType.Neq },
+        { '^', TokenType.Pow },
     };
 
     StringBuilder scratchpad = new();
@@ -110,7 +115,7 @@ public class Lexer
 
             if (Current == '>' && Next == '=')
             {
-                tokens.Add(new Token(TokenType.Geq, "<="));
+                tokens.Add(new Token(TokenType.Geq, ">="));
                 i += 2;
                 continue;
             }

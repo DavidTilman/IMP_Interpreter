@@ -31,6 +31,11 @@ public record B_LT(IArithmeticExpression Left, IArithmeticExpression Right) : IB
     public bool Evaluate(State s) => Left.Evaluate(s) < Right.Evaluate(s);
 }
 
+public record B_NEQ(IArithmeticExpression Left, IArithmeticExpression Right) : IBooleanExpression
+{
+    public bool Evaluate(State s) => Left.Evaluate(s) != Right.Evaluate(s);
+}
+
 public record B_GT(IArithmeticExpression Left, IArithmeticExpression Right) : IBooleanExpression
 {
     public bool Evaluate(State s) => Left.Evaluate(s) > Right.Evaluate(s);

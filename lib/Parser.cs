@@ -3,21 +3,25 @@ Command    := Simple (";" Simple)*
 Simple     := "skip"
             | VAR ":=" AExp
             | "print" (BExp | AExp)
+            | "read" VAR
             | "if" BExp "then" Simple "else" Simple
             | "while" BExp "do" Simple
+            | "repeat" Simple "until" BExp
             | "(" Command ")"
 
 AExp       := Term (("+" | "-") Term)*
-Term       := Factor ("*" Factor)*
-Factor     := NUM | VAR | "(" AExp ")"
+Term       := Factor (("*" | "/" | "%") Factor)*
+Factor     := "-" Factor | Power
+Power      := Atom ("^" Factor)?          // right-associative, binds tighter than unary minus
+Atom       := NUM | VAR | "(" AExp ")"
 
 BExp       := BTerm ("|" BTerm)*
 BTerm      := BFactor ("&" BFactor)*
 BFactor    := "true" | "false"
             | "¬" BFactor
             | "(" BExp ")"
-            | AExp "=" AExp
-            | AExp "<=" AExp
+            | Comparison
+Comparison := AExp ("=" | "<=" | ">=" | "<" | ">" | "!") AExp
 */
 
 using System.Globalization;
@@ -89,11 +93,14 @@ public class Parser(List<Token> tokens)
                 Advance();
                 Token readto = Expect(TokenType.Var);
                 return new C_Read(readto.Text);
+            case TokenType.Inc:
+                Advance();
+                Token toinc = Expect(TokenType.Var);
+                return new C_Assign(toinc.Text, new A_Plus(new A_Variable(toinc.Text), new A_Value(1)));
             case TokenType.Var:
                 string name = Advance().Text;
                 Expect(TokenType.Assign);
                 return new C_Assign(name, ParseAExp());
-
             case TokenType.If:
                 Advance();
                 var condition = ParseBExp();
@@ -108,13 +115,16 @@ public class Parser(List<Token> tokens)
                 var loopCondition = ParseBExp();
                 Expect(TokenType.Do);
                 return new C_While(loopCondition, ParseSimple());
-
+            case TokenType.Repeat:
+                Advance();
+                var commandBody = ParseSimple();
+                Expect(TokenType.Until);
+                return new C_Repeat(ParseBExp(), commandBody);
             case TokenType.LParen:
                 Advance();
                 var inner = ParseCommand();
                 Expect(TokenType.RParen);
                 return inner;
-
             default:
                 throw new ParseException($"Unexpected '{Peek().Text}' at start of command (token {pos})");
         }
@@ -160,23 +170,47 @@ public class Parser(List<Token> tokens)
 
     IArithmeticExpression ParseFactor()
     {
-        var token = Advance();
+        if (Check(TokenType.Minus))
+        {
+            Advance();
+            return new A_Neg(ParseFactor());
+        }
+        return ParsePower();
+    }
+
+    IArithmeticExpression ParsePower()
+    {
+        var left = ParseAtom();
+        if (Check(TokenType.Pow))
+        {
+            Advance();
+            // recurse into Factor (not Atom) so that 2^3^2 = 2^(3^2) and 2^-1 parses
+            return new A_Pow(left, ParseFactor());
+        }
+        return left;
+    }
+
+    IArithmeticExpression ParseAtom()
+    {
+        var token = Peek();
         switch (token.Type)
         {
             case TokenType.Num:
+                Advance();
                 return new A_Value(double.Parse(token.Text, CultureInfo.InvariantCulture));
 
             case TokenType.Var:
+                Advance();
                 return new A_Variable(token.Text);
 
             case TokenType.LParen:
+                Advance();
                 var inner = ParseAExp();
                 Expect(TokenType.RParen);
                 return inner;
-            case TokenType.Minus:
-                return new A_Neg(ParseFactor());
+
             default:
-                throw new ParseException($"Unexpected '{token.Text}' in arithmetic expression (token {pos - 1})");
+                throw new ParseException($"Unexpected '{token.Text}' in arithmetic expression (token {pos})");
         }
     }
 
@@ -270,6 +304,11 @@ public class Parser(List<Token> tokens)
             Advance();
             return new B_LT(left, ParseAExp());
         }
-        throw new ParseException($"Expected '=' or '<=' but found '{Peek().Text}' (token {pos})");
+        if (Check(TokenType.Neq))
+        {
+            Advance();
+            return new B_NEQ(left, ParseAExp());
+        }
+        throw new ParseException($"Expected a comparison (=, <=, >=, <, >, !) but found '{Peek().Text}' (token {pos})");
     }
 }

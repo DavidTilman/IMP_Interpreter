@@ -74,3 +74,14 @@ public record C_Read(string Variable) : ICommand
         s.Set(Variable, double.Parse(Console.ReadLine()!));
     }
 }
+
+public record C_Repeat(IBooleanExpression Until, ICommand Command) : ICommand
+{
+    public void Execute(State s)
+    {
+        while (!Until.Evaluate(s))
+        {
+            Command.Execute(s);   
+        }
+    }
+}

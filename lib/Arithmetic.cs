@@ -43,3 +43,7 @@ public record A_Mod(IArithmeticExpression Left, IArithmeticExpression Right) : I
 {
     public double Evaluate(State s) => Left.Evaluate(s) % Right.Evaluate(s);
 }
+public record A_Pow(IArithmeticExpression Base, IArithmeticExpression Exponent) : IArithmeticExpression
+{
+    public double Evaluate(State s) => Math.Pow(Base.Evaluate(s), Exponent.Evaluate(s));
+}
